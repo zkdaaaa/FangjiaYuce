@@ -1,0 +1,194 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>房价见底测算 · 苹果风 · 三情境</title>
+<meta name="description" content="租金不涨版：对比当前房贷利率、情境利率与国债收益率的三情境测算。">
+<style>
+  :root{--bg:#F6F8FB;--brand:#2A7DE1;--brand2:#4B9CF5;--ok:#19B56C;--warn:#EFB60A;--bad:#E53935;--card:#fff;}
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;background:var(--bg);color:#111}
+  .wrap{max-width:980px;margin:0 auto;padding:24px}
+  .hero{padding:8px 6px 4px}
+  .title{font-weight:800;font-size:28px;letter-spacing:.2px;background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;color:transparent;margin:0}
+  .subtitle{margin:6px 0 2px;color:#667085}
+  .card{background:var(--card);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)}
+  .section{font-weight:700;margin-bottom:10px;color:#2A7DE1}
+  .grid{display:grid;gap:12px}
+  @media(min-width:760px){.grid.cols-3{grid-template-columns:repeat(3,1fr)} .grid.cols-2{grid-template-columns:repeat(2,1fr)}}
+  .label{display:block;margin:6px 0;color:#475467}
+  input{width:100%;padding:12px 14px;border:1px solid #E6E8F0;border-radius:12px;background:#FAFBFF;font-size:16px}
+  input:focus{outline:none;border-color:var(--brand);background:#fff}
+  .btn{display:inline-block;border:0;border-radius:12px;padding:12px 18px;background:linear-gradient(90deg,var(--brand),var(--brand2));color:#fff;font-weight:800;box-shadow:0 8px 20px rgba(42,125,225,.25);cursor:pointer}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap}
+  .note{background:#F6F8FB;border:1px dashed #D0D5DD;border-radius:12px;padding:12px;color:#667085}
+  .overview{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:#E8F2FF;border:1px solid #D4E6FF;color:#1a4f99;padding:6px 10px;border-radius:999px;font-size:13px}
+  .grid-cards{display:grid;gap:12px}
+  @media(min-width:760px){.grid-cards{grid-template-columns:repeat(2,1fr)}}
+  .result .ribbon{font-weight:700;color:#0F2A5A;margin:-6px -6px 10px -6px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#EDF4FF,#F6FAFF)}
+  .kv{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+  .num{font-weight:900}
+  .status{font-weight:900}
+  .status.ok{color:var(--ok)}
+  .status.warn{color:var(--warn)}
+  .status.bad{color:var(--bad)}
+  footer{opacity:.7;margin:14px 2px 0;font-size:12px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <h1 class="title">房价见底测算</h1>
+    <p class="subtitle">苹果风 · 租金不涨版 · 三情境（当前利率 / 情境利率 / 国债收益率）</p>
+  </section>
+
+  <section class="card">
+    <div class="section">基础输入</div>
+    <div class="grid cols-3">
+      <div>
+        <label class="label">房子总价（万元）</label>
+        <input id="priceW" type="number" step="0.01" placeholder="如 300">
+      </div>
+      <div>
+        <label class="label">月租金（元）</label>
+        <input id="rentM" type="number" step="1" placeholder="如 5000">
+      </div>
+      <div>
+        <label class="label">当前房贷年利率（%）</label>
+        <input id="rateNow" type="number" step="0.01" value="3.0">
+      </div>
+    </div>
+    <div style="height:10px"></div>
+    <div class="grid cols-2">
+      <div>
+        <label class="label">情境利率（%）</label>
+        <input id="rateScenario" type="number" step="0.01" value="2.0">
+      </div>
+      <div>
+        <label class="label">最新国债收益率（%）</label>
+        <input id="bondYield" type="number" step="0.01" value="2.4">
+      </div>
+    </div>
+    <div style="height:12px"></div>
+    <div class="toolbar">
+      <button class="btn" id="btnCalc">💡 计算</button>
+      <button class="btn" id="btnDemo" style="background:linear-gradient(90deg,#22c55e,#86efac);box-shadow:0 8px 20px rgba(34,197,94,.25)">🔁 放入示例</button>
+      <button class="btn" id="btnReset" style="background:linear-gradient(90deg,#6b7280,#9ca3af);box-shadow:0 8px 20px rgba(107,114,128,.25)">🧹 重置</button>
+    </div>
+  </section>
+
+  <section id="out" style="display:none">
+    <div class="card">
+      <div class="section">概览</div>
+      <div class="overview">
+        <div class="pill">年租金：<span id="rentY"></span> 元</div>
+        <div class="pill">当前回报率：<span id="yieldNow"></span>%</div>
+      </div>
+    </div>
+
+    <div class="grid-cards">
+      <div class="card result">
+        <div class="ribbon">情境一：利率维持 <span id="labNow"></span>%</div>
+        <div class="kv"><span>底部价</span><span class="num" id="bottomNow"></span> 万</div>
+        <div class="kv"><span>状态</span><span class="status" id="statusNow"></span></div>
+        <div class="kv"><span id="labelNow"></span><span class="num" id="valNow"></span></div>
+      </div>
+
+      <div class="card result">
+        <div class="ribbon">情境二：利率下降至 <span id="labScen"></span>%</div>
+        <div class="kv"><span>底部价</span><span class="num" id="bottomScen"></span> 万</div>
+        <div class="kv"><span>状态</span><span class="status" id="statusScen"></span></div>
+        <div class="kv"><span id="labelScen"></span><span class="num" id="valScen"></span></div>
+      </div>
+
+      <div class="card result">
+        <div class="ribbon">情境三：参照国债收益率 <span id="labBond"></span>%</div>
+        <div class="kv"><span>底部价</span><span class="num" id="bottomBond"></span> 万</div>
+        <div class="kv"><span>状态</span><span class="status" id="statusBond"></span></div>
+        <div class="kv"><span id="labelBond"></span><span class="num" id="valBond"></span></div>
+      </div>
+    </div>
+
+    <div class="card note" style="margin-top:12px">
+      口径：默认租金<strong>不涨</strong>（仅维持/下降），只讨论利率维持/下降与国债收益率三情境。
+    </div>
+  </section>
+
+  <footer>© 房价见底测算 · 纯前端本地计算 · 生成时间：<span id="ts"></span></footer>
+</main>
+
+<script>
+function fmtPct(x){return (x*100).toFixed(2)+'%'}
+function fmtNum(x){try{return Number(x).toLocaleString()}catch(e){return String(x)}}
+function calcOne(priceW, rentM, r){
+  const pw = Number(priceW);
+  const rm = Number(rentM);
+  const rate = Number(r);
+  const priceY = pw*10000;
+  const rentY = rm*12;
+  const yieldNow = +(rentY/priceY*100).toFixed(2);
+  const bottomW = +(rentY/(rate/100)/10000).toFixed(2);
+  let status, cls, label, val;
+  if (pw > bottomW){ status='高于底部'; cls='bad'; label='距触底需下跌'; val=((pw-bottomW)/pw*100).toFixed(2)+'%'; }
+  else if (Math.abs(pw - bottomW) < 1e-8){ status='触底'; cls='ok'; label='与底部价差'; val='0.00%'; }
+  else { status='已跌破底'; cls='ok'; label='低于底部幅度'; val=((bottomW-pw)/bottomW*100).toFixed(2)+'%'; }
+  return {rentY,yieldNow,bottomW,status,cls,label,val};
+}
+function runCalc(){
+  const priceW = document.getElementById('priceW').value;
+  const rentM = document.getElementById('rentM').value;
+  const rateNow = document.getElementById('rateNow').value;
+  const rateScenario = document.getElementById('rateScenario').value;
+  const bondYield = document.getElementById('bondYield').value;
+  if(!priceW || !rentM || !rateNow){ alert('请填写：总价、月租、当前利率'); return; }
+
+  const A = calcOne(priceW, rentM, rateNow);
+  const B = calcOne(priceW, rentM, rateScenario);
+  const C = calcOne(priceW, rentM, bondYield);
+
+  document.getElementById('out').style.display='block';
+  document.getElementById('rentY').textContent = fmtNum(A.rentY);
+  document.getElementById('yieldNow').textContent = A.yieldNow.toFixed(2);
+
+  document.getElementById('labNow').textContent = Number(rateNow).toFixed(2);
+  document.getElementById('bottomNow').textContent = A.bottomW.toFixed(2);
+  document.getElementById('statusNow').textContent = A.status;
+  document.getElementById('statusNow').className = 'status ' + (A.cls||'');
+  document.getElementById('labelNow').textContent = A.label;
+  document.getElementById('valNow').textContent = A.val;
+
+  document.getElementById('labScen').textContent = Number(rateScenario).toFixed(2);
+  document.getElementById('bottomScen').textContent = B.bottomW.toFixed(2);
+  document.getElementById('statusScen').textContent = B.status;
+  document.getElementById('statusScen').className = 'status ' + (B.cls||'');
+  document.getElementById('labelScen').textContent = B.label;
+  document.getElementById('valScen').textContent = B.val;
+
+  document.getElementById('labBond').textContent = Number(bondYield).toFixed(2);
+  document.getElementById('bottomBond').textContent = C.bottomW.toFixed(2);
+  document.getElementById('statusBond').textContent = C.status;
+  document.getElementById('statusBond').className = 'status ' + (C.cls||'');
+  document.getElementById('labelBond').textContent = C.label;
+  document.getElementById('valBond').textContent = C.val;
+
+  document.getElementById('ts').textContent = new Date().toLocaleString();
+}
+document.getElementById('btnCalc').addEventListener('click', runCalc);
+document.getElementById('btnDemo').addEventListener('click', function(){
+  document.getElementById('priceW').value = 300;
+  document.getElementById('rentM').value = 5000;
+  document.getElementById('rateNow').value = 3.0;
+  document.getElementById('rateScenario').value = 2.0;
+  document.getElementById('bondYield').value = 2.4;
+  runCalc();
+});
+document.getElementById('btnReset').addEventListener('click', function(){
+  ['priceW','rentM','rateNow','rateScenario','bondYield'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('out').style.display='none';
+});
+</script>
+</body>
+</html>
